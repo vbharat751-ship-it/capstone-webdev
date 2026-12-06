@@ -4,7 +4,7 @@ RE:DRIP is a MERN capstone storefront for curated pre-owned fashion. The React s
 
 **Live deployment** · [Storefront](https://redrip-capstone.vercel.app) · [Render API health](https://redrip-api.onrender.com/health) · [GitHub](https://github.com/vbharat751-ship-it/capstone-webdev)
 
-Live customer registration, login, logout, role enforcement, and address persistence passed. Catalogue seeding and the hosted checkout and fulfillment checks are pending. [Verification results](TESTING.md)
+The hosted catalogue has eight seeded products. Live customer sessions, address, cart and wishlist persistence, failed and paid simulated checkout, stock changes, admin fulfillment through Delivered, and order history passed. [Verification results](TESTING.md)
 
 ## Run locally
 
