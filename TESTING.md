@@ -9,6 +9,9 @@
 - The Vercel gateway handler was checked locally with a stub upstream for path and query forwarding, body and session header forwarding, missing configuration, and invalid paths.
 - `npm run build` and `git diff --check` passed.
 
-## Hosted checks pending
+## Hosted checks
 
-Atlas database configuration, Render health checks, Vercel gateway routing, and a full workflow over the deployed domains require account and environment setup.
+- Render `/health` responded HTTP 200 with `{"status":"ready"}`. The Vercel catalogue route reached Render and returned HTTP 200 with an empty catalogue.
+- Registration, login, and logout passed through the Vercel gateway. The cookie was Secure, HttpOnly, and SameSite=Lax. The old session was rejected after logout.
+- A customer received HTTP 403 on the admin overview. The same account could read its cart and wishlist. A newly saved address survived logout and a fresh login.
+- Pending on the hosted site: seeded catalogue, populated cart and wishlist, payment and order creation, admin fulfillment, and order persistence. The local workflow results above cover those paths separately.

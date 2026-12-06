@@ -2,6 +2,10 @@
 
 RE:DRIP is a MERN capstone storefront for curated pre-owned fashion. The React storefront and administrator workspace share an Express API backed by MongoDB. The checkout accepts demonstration payments only.
 
+**Live deployment** · [Storefront](https://redrip-capstone.vercel.app) · [Render API health](https://redrip-api.onrender.com/health) · [GitHub](https://github.com/vbharat751-ship-it/capstone-webdev)
+
+Live customer registration, login, logout, role enforcement, and address persistence passed. Catalogue seeding and the hosted checkout and fulfillment checks are pending. [Verification results](TESTING.md)
+
 ## Run locally
 
 Use Node.js 22 or newer and npm. Configure a MongoDB Atlas database or a local MongoDB replica set. Checkout uses transactions, so a standalone MongoDB server cannot run the order workflow.
@@ -67,3 +71,10 @@ With the local seeded API running, run `cd backend && node --env-file=.env --tes
 3. **Vercel** Import this repository with the root as the project directory. Use the Vite build and `dist` output. Set `VITE_API_BASE_URL=/api` and set `API_UPSTREAM_URL` to the Render HTTPS origin without `/api`. The gateway keeps browser requests and session cookies on the frontend origin. Use `COOKIE_CROSS_SITE=false` on Render for this mode. Redeploy after environment changes and repeat the signed-in checkout flow.
 
 Keep database credentials, JWT secrets, and seeded passwords out of GitHub and all frontend environment variables. Preview photography is sourced from Unsplash. [Submission material](docs/SUBMISSION-KIT.md)
+
+To seed a hosted demonstration database, use a trusted machine with Atlas access. Put only the Atlas URI in `backend/.env.production.local` and the demo usernames and passwords in `backend/.env.demo.local`. Both files are ignored by Git. The production seed requires the database name in an Atlas SRV URI and explicit opt-in.
+
+```sh
+cd backend
+NODE_ENV=production node --env-file=.env.production.local --env-file=.env.demo.local src/seed-demo.js --allow-production-demo
+```

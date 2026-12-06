@@ -6,7 +6,17 @@ import { emailOf,passwordOf } from './controllers/auth.js'
 import { products } from '../../src/data/products.js'
 
 try {
-  if(process.env.NODE_ENV==='production')throw new Error('Demo data is for development only.')
+  if(process.env.NODE_ENV==='production'){
+    const uri=process.env.MONGODB_URI
+    let target
+    try { target=new URL(uri) } catch { throw new Error('Set a valid Atlas connection URI.') }
+    if(!process.argv.includes('--allow-production-demo') ||
+      target.protocol!=='mongodb+srv:' ||
+      !target.hostname.endsWith('.mongodb.net') ||
+      !target.pathname.slice(1)){
+      throw new Error('Production demo seeding requires explicit opt-in and a named Atlas database.')
+    }
+  }
   const accounts=[
     ['Demo Administrator','admin',process.env.ADMIN_EMAIL,process.env.ADMIN_PASSWORD],
     ['Demo Customer','customer',process.env.DEMO_CUSTOMER_EMAIL,process.env.DEMO_CUSTOMER_PASSWORD],

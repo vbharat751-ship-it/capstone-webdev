@@ -41,7 +41,8 @@ Use the connected environment and disposable demo accounts. Hide passwords durin
 - [ ] Add your name, roll number, programme, guide, and institution as required by the handbook.
 - [ ] Read the final report and apply the institution’s AI assistance disclosure format.
 - [ ] Verify the final GitHub commit and repository visibility from the evaluator’s account.
-- [ ] Configure Atlas, Render and Vercel. Record the verified frontend and backend URLs.
+- [x] Record the hosted [frontend](https://redrip-capstone.vercel.app), [API health endpoint](https://redrip-api.onrender.com/health), and [repository](https://github.com/vbharat751-ship-it/capstone-webdev).
+- [ ] Seed the hosted catalogue and administrator. Share demo credentials privately.
 - [ ] Confirm successful and failed checkout, role enforcement, persistence, and mobile navigation on the deployed site.
 - [ ] Create disposable demo credentials. Share them through the university’s submission channel.
 - [ ] Submit the DOCX, verify the evidence screenshots, and attach the demonstration recording if required.
