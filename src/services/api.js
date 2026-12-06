@@ -1,7 +1,7 @@
 import axios from 'axios'
 
 // This is an adapter boundary, not a claim that these routes already exist.
-export const API_CONFIGURED = Boolean(import.meta.env.VITE_API_BASE_URL)
+export const API_CONFIGURED = !(import.meta.env.DEV && import.meta.env.VITE_PREVIEW_DATA === 'true')
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
   timeout: 12000,
@@ -18,12 +18,17 @@ api.interceptors.request.use(config => {
   if (accessToken) config.headers.Authorization = `Bearer ${accessToken}`
   return config
 })
-api.interceptors.response.use(response => response, error => {
+api.interceptors.response.use(response => {
+  if (typeof response.data === 'string' && response.headers['content-type']?.includes('text/html')) {
+    throw new Error('The store API returned a webpage instead of data. Check the API address.')
+  }
+  return response
+}, error => {
   if (error.response?.status === 401) {
     setAccessToken(null)
     unauthorizedHandler?.()
   }
-  const message = error.response?.data?.message || (error.code === 'ECONNABORTED' ? 'The request timed out. Please try again.' : error.message) || 'The service is unavailable.'
+  const message = error.response?.data?.message || (error.code === 'ECONNABORTED' ? 'The store took too long to respond. Please try again.' : error.code === 'ERR_NETWORK' ? 'Could not reach the store API. Please try again.' : error.message) || 'The service is unavailable.'
   return Promise.reject(new Error(message))
 })
 

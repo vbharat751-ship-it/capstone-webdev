@@ -1,48 +1,69 @@
 # RE:DRIP
 
-RE:DRIP is a React and Vite storefront for curated pre-owned fashion. The repository contains the capstone frontend and an Axios adapter for the independently developed Express and MongoDB backend.
+RE:DRIP is a MERN capstone storefront for curated pre-owned fashion. The React storefront and administrator workspace share an Express API backed by MongoDB. The checkout accepts demonstration payments only.
 
 ## Run locally
 
-Use Node.js 22 and npm.
+Use Node.js 22 or newer and npm. Configure a MongoDB Atlas database or a local MongoDB replica set. Checkout uses transactions, so a standalone MongoDB server cannot run the order workflow.
 
 ```sh
 npm ci
-npm run dev
+npm --prefix backend ci
+cp backend/.env.example backend/.env
 ```
 
-With no API URL configured, the storefront uses labeled sample products and the guest bag and wishlist live in memory. Protected routes lead to sign-in. To connect the student API, copy `.env.example` to `.env.local`, set `VITE_API_BASE_URL` to its actual base URL, and restart Vite. The frontend environment variable is public and must contain only a URL. Keep MongoDB credentials and all server secrets in the backend environment.
-
-## Frontend workflows
-
-- Catalogue links, search and filters share URL state. Product pages support gallery images, variants and stock-aware quantities.
-- Sign-in, registration and session restoration use the API. Customer and admin routes use the role returned by the API.
-- Signed-in customers can use cart and wishlist synchronization, address management, account settings, server-priced checkout, simulated payment and order tracking.
-- The admin workspace has product and category forms, inventory controls, order details and fulfillment updates, and API-based summaries.
-
-## Integration contract
-
-The paths below describe the frontend adapter’s proposed contract. Align [the adapter](src/services/api.js) and response mappings with the student server before running end-to-end checks. A backend and MongoDB connection were unavailable in this checkout.
-
-| Area | Frontend adapter paths and expected data |
-| --- | --- |
-| Session | `/auth/login`, `/auth/register`, `/auth/logout`, `/users/me`, `/auth/password`. Return `user` with ID, name, email and role (`customer` or `admin`). Session restoration uses the server cookie, with optional in-memory bearer tokens. |
-| Catalogue | `/products` and `/products/:id`. Lists return `items` or `products`. Products include ID, name, price in INR, image URLs, category, stock, sizes and optional colours and variant stock. |
-| Cart and wishlist | `GET/PUT /cart` and `GET/PUT /wishlist`. Cart reads return `items` with product display data and quantity. Writes send product ID, size, colour and quantity. Wishlist writes send an array of product IDs under `items`. |
-| Addresses | `/addresses` and `/addresses/:id`. Return `items` for lists and the saved address for edits. |
-| Checkout | `POST /checkout/quote` takes items and address and returns a quote with ID and numeric total, plus shipping when applicable. `POST /orders` takes the quote ID, items, address and `paymentMethod: DEMO`. Order confirmation requires an order ID and a payment status of `paid` or `success`. |
-| Orders | `/orders`, `/orders/:id` and `/orders/:id/cancel`. Return persisted order data, including payment state, items, delivery address and fulfillment status. |
-| Admin | `/admin/overview`, `/admin/products`, `/admin/categories`, `/admin/products/:id/inventory` and `/admin/orders` including detail and update paths. Collections return `items`. |
-
-Responses may use a top-level JSON object or a `data` envelope. Review authentication, credentialed CORS and session expiry with the server implementation. The server owns authentication, role enforcement, record ownership, stock validation, authoritative pricing, duplicate order prevention and MongoDB persistence.
-
-## Build and deploy
+In `backend/.env`, set `MONGODB_URI`, a random `JWT_SECRET` of at least 32 characters, and `FRONTEND_URL` to the exact browser origin. To run the development seed, choose private passwords and fill in `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `DEMO_CUSTOMER_EMAIL`, and `DEMO_CUSTOMER_PASSWORD`. Omit both entries in an account pair to skip that account. The seed can be rerun without resetting existing credentials or stock. Run the seed before the first demo.
 
 ```sh
-npm run build
-npm run preview
+npm --prefix backend run seed:demo
+npm --prefix backend run dev
 ```
 
-Import this repository in Vercel. Use the repository root, the Vite preset, `npm run build`, and `dist` as the output directory. The included `vercel.json` provides client-side routing for direct links. When the student API is deployed, set `VITE_API_BASE_URL` to its HTTPS base URL in Vercel and redeploy. The backend should allow the frontend origin and configure its session cookies for the deployment.
+In a second terminal, run `npm run dev` and open `http://localhost:5173`. Vite proxies `/api` to port 5000 by default. The storefront uses real API data in development and production. The passwords in your private local environment file are the seeded account credentials. The separate `seed:admin` command provisions the first administrator when explicitly run with private environment values.
 
-See [TESTING.md](TESTING.md) for observed results and the remaining integration checks. Preview photography is sourced from Unsplash.
+## Data model
+
+| Collection | Purpose |
+| --- | --- |
+| Users | Customer and administrator accounts, bcrypt hashes, and session version |
+| Categories | Unique names and slugs |
+| Products | Category, INR price, images, sizes, colours, stock, optional per-variant inventory, publication status |
+| Addresses | Customer-owned delivery addresses |
+| Carts | One per customer, with product and variant quantities |
+| Wishlists | One per customer, with saved product references |
+| Orders | Customer, reference, line-item and address snapshots, totals, payment and fulfillment state |
+
+## API
+
+The following paths are relative to `/api`. A signed HTTP-only cookie supports session restoration. A bearer session token is also accepted. Staff access and record ownership are checked by the API.
+
+| Methods | Paths |
+| --- | --- |
+| POST | `/auth/register`, `/auth/login`, `/auth/logout` |
+| GET, PATCH | `/users/me` |
+| PATCH | `/auth/password` |
+| GET | `/products`, `/products/:id` |
+| GET, PUT | `/cart`, `/wishlist` |
+| GET, POST | `/addresses` |
+| PATCH, DELETE | `/addresses/:id` |
+| POST | `/checkout/quote`, `/orders` |
+| GET | `/orders`, `/orders/:id` |
+| PATCH | `/orders/:id/cancel` |
+| GET, POST | `/admin/products`, `/admin/categories` |
+| PATCH, DELETE | `/admin/products/:id`, `/admin/categories/:id` |
+| PATCH | `/admin/products/:id/inventory`, `/admin/orders/:id` |
+| GET | `/admin/orders`, `/admin/orders/:id`, `/admin/overview` |
+
+The catalogue supports `search`, `category`, `size`, `colour`, `maxPrice`, `available`, `sort`, and `limit`. Checkout requests a signed quote, checks current stock and prices again, and commits stock changes, a persisted order, and cart clearing in one transaction. Replay of a completed quote returns that order while the quote is valid. The API accepts `simulation: "failure"` for the test payment path. Fulfillment advances through Placed, Confirmed, Shipped, and Delivered, with cancellation where permitted.
+
+## Verify
+
+With the local seeded API running, run `cd backend && node --env-file=.env --test` from the repository root. The test creates disposable records and should only run against a development database. Run `npm run build` at the root to build the storefront. [Recorded verification](TESTING.md)
+
+## Deploy
+
+1. **Atlas** Create a database and scoped database user. Allow your Render service's outbound network access and save the URI only in Render.
+2. **Render** Create a Blueprint from this repository using `render.yaml`. Set `MONGODB_URI` and `FRONTEND_URL` to the exact Vercel origin. The Blueprint generates a JWT secret and starts the server from `backend/`. Open `/health` to verify readiness. Provision the first administrator with `npm run seed:admin` in a trusted environment using the deployment database URI and private admin credentials.
+3. **Vercel** Import this repository with the root as the project directory. Use the Vite build and `dist` output. Set `VITE_API_BASE_URL=/api` and set `API_UPSTREAM_URL` to the Render HTTPS origin without `/api`. The gateway keeps browser requests and session cookies on the frontend origin. Use `COOKIE_CROSS_SITE=false` on Render for this mode. Redeploy after environment changes and repeat the signed-in checkout flow.
+
+Keep database credentials, JWT secrets, and seeded passwords out of GitHub and all frontend environment variables. Preview photography is sourced from Unsplash. [Submission material](docs/SUBMISSION-KIT.md)
